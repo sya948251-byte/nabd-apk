@@ -1,0 +1,54 @@
+name: Build Nabd APK
+on:
+  workflow_dispatch:
+  push:
+    branches: [ main ]
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+
+      - name: Prepare Web Assets
+        run: |
+          mkdir -p www/audio
+          cp index.html www/
+          [ -d audio ] && cp -r audio/* www/audio/ || true
+          cp *.mp3 www/audio/ 2>/dev/null || true
+
+      - name: Initialize Capacitor Android App
+        run: |
+          npm init -y
+          npm install @capacitor/core @capacitor/cli @capacitor/android @capacitor/local-notifications @capacitor/assets
+          npx cap init "نبض كفرتخاريم" "com.sadeem.nabdkafrtakharim" --web-dir=www
+          npx cap add android
+          if [ -f icon.png ]; then
+            mkdir -p assets
+            cp icon.png assets/icon.png
+            npx capacitor-assets generate --android
+          fi
+          npx cap sync android
+
+      - name: Enable Permissions
+        run: |
+          MANIFEST="android/app/src/main/AndroidManifest.xml"
+          sed -i 's|<application|    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />\n    <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM" />\n<application|' "$MANIFEST"
+
+      - name: Build Debug APK
+        run: |
+          cd android
+          ./gradlew assembleDebug
+
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: Nabd-KafrTakharim-APK
+          path: android/app/build/outputs/apk/debug/app-debug.apk
