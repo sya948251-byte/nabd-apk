@@ -11,7 +11,7 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
-          node-version: 20
+          node-version: 22
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
@@ -20,21 +20,18 @@ jobs:
       - name: Prepare Web Assets
         run: |
           mkdir -p www/audio
-          cp index.html www/
+          HTML_FILE=$(ls *.html | head -n 1)
+          echo "Found HTML file: $HTML_FILE"
+          cp "$HTML_FILE" www/index.html
           [ -d audio ] && cp -r audio/* www/audio/ || true
           cp *.mp3 www/audio/ 2>/dev/null || true
 
       - name: Initialize Capacitor Android App
         run: |
           npm init -y
-          npm install @capacitor/core @capacitor/cli @capacitor/android @capacitor/local-notifications @capacitor/assets
+          npm install @capacitor/core @capacitor/cli @capacitor/android @capacitor/local-notifications
           npx cap init "نبض كفرتخاريم" "com.sadeem.nabdkafrtakharim" --web-dir=www
           npx cap add android
-          if [ -f icon.png ]; then
-            mkdir -p assets
-            cp icon.png assets/icon.png
-            npx capacitor-assets generate --android
-          fi
           npx cap sync android
 
       - name: Enable Permissions
